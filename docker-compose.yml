@@ -1,0 +1,17 @@
+services:
+  liveu-iperf3-tester:
+    build:
+      context: .
+    container_name: liveu-iperf3-tester
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      APP_HOST: "${APP_HOST:-0.0.0.0}"
+      APP_PORT: "${APP_PORT:-8000}"
+      IPERF3_PATH: "${IPERF3_PATH:-}"
+      DATA_DIR: "${DATA_DIR:-/app/data}"
+      SQLITE_PATH: "${SQLITE_PATH:-/app/data/liveu_iperf.db}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

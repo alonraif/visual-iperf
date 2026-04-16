@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="container-fluid py-4 app-shell">
+    <div class="d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-3 mb-4">
+      <div>
+        <p class="eyebrow mb-2">Internal Support Tool</p>
+        <h1 class="display-6 mb-1">LiveU iPerf3 Tester</h1>
+        <p class="text-secondary mb-0">Run iperf3 client tests from a Dockerized local web UI.</p>
+      </div>
+      <div class="status-badge-wrap">
+        <span id="stateBadge" class="badge text-bg-secondary state-badge">Idle</span>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-12 col-xl-4">
+        <section class="panel-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">Test Configuration</h2>
+            <button id="resetBtn" type="button" class="btn btn-outline-light btn-sm">Reset</button>
+          </div>
+          <form id="testForm" class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Server IP / hostname</label>
+              <input class="form-control" name="server" required placeholder="203.0.113.10 or customer.example.com">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Port</label>
+              <input class="form-control" name="port" type="number" min="1" max="65535" value="5201">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Protocol</label>
+              <select class="form-select" name="protocol">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Duration (-t)</label>
+              <input class="form-control" name="duration" type="number" min="1" value="10">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Bitrate (-b)</label>
+              <input class="form-control" name="bitrate" placeholder="100M">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Parallel streams (-P)</label>
+              <input class="form-control" name="parallel_streams" type="number" min="1" value="1">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Report interval (-i)</label>
+              <input class="form-control" name="report_interval" type="number" min="1" value="1">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Omit seconds (-O)</label>
+              <input class="form-control" name="omit_seconds" type="number" min="0" value="0">
+            </div>
+            <div class="col-6">
+              <label class="form-label">IP version</label>
+              <select class="form-select" name="ip_version">
+                <option value="any">Any</option>
+                <option value="4">IPv4</option>
+                <option value="6">IPv6</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Bind address (-B)</label>
+              <input class="form-control" name="bind_address">
+            </div>
+            <div class="col-6">
+              <label class="form-label">TCP window (-w)</label>
+              <input class="form-control" name="tcp_window" placeholder="256K">
+            </div>
+            <div class="col-6">
+              <label class="form-label">MSS (-M)</label>
+              <input class="form-control" name="mss" type="number" min="1">
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" name="reverse" id="reverse">
+                <label class="form-check-label" for="reverse">Reverse (-R)</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" name="bidirectional" id="bidirectional">
+                <label class="form-check-label" for="bidirectional">Bidirectional (--bidir)</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" name="get_server_output" id="get_server_output" checked>
+                <label class="form-check-label" for="get_server_output">Fetch server summary (--get-server-output)</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Extra arguments</label>
+              <input class="form-control mono" name="extra_arguments" placeholder="--get-server-output">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Case number</label>
+              <input class="form-control" name="case_number">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Label</label>
+              <input class="form-control" name="label">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Notes</label>
+              <textarea class="form-control" name="notes" rows="2"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Command preview</label>
+              <pre id="commandPreview" class="command-preview mono"></pre>
+            </div>
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label mb-0">Customer server command</label>
+                <button id="copyServerCommandBtn" type="button" class="btn btn-outline-light btn-sm">Copy</button>
+              </div>
+              <pre id="serverCommandPreview" class="command-preview mono"></pre>
+              <div class="form-text text-secondary">
+                Share this with the customer so they start `iperf3` in server mode on the matching port before you run the test.
+              </div>
+            </div>
+            <div class="col-12 d-flex gap-2">
+              <button id="startBtn" type="submit" class="btn btn-primary flex-grow-1">Start test</button>
+              <button id="stopBtn" type="button" class="btn btn-outline-danger">Stop</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-8">
+        <div class="row g-4">
+          <div class="col-12">
+            <section class="panel-card">
+              <h2 class="h5 mb-3">Live Status</h2>
+              <div class="row g-3 mb-3">
+                <div class="col-6 col-lg-3"><div class="metric-card"><span>Elapsed</span><strong id="elapsedMetric">0s</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="metric-card"><span>Current Throughput</span><strong id="throughputMetric">-</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="metric-card"><span>Jitter</span><strong id="jitterMetric">-</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="metric-card"><span>Loss / Retransmits</span><strong id="lossMetric">-</strong></div></div>
+              </div>
+              <div id="liveUdpNote" class="form-text text-secondary mb-3">
+                Some iperf3 UDP builds do not emit live jitter/loss in interval lines. When that happens, live throughput still updates and final jitter/loss appears after completion from receiver summary lines.
+              </div>
+              <div id="bidirMetricsRow" class="row g-3 mb-3 d-none">
+                <div class="col-12 col-lg-6">
+                  <div class="metric-card">
+                    <span>TX Current</span>
+                    <strong id="txThroughputMetric">-</strong>
+                    <div id="txDetailMetric" class="metric-subtext text-secondary mt-2">Waiting for TX intervals</div>
+                  </div>
+                </div>
+                <div class="col-12 col-lg-6">
+                  <div class="metric-card">
+                    <span>RX Current</span>
+                    <strong id="rxThroughputMetric">-</strong>
+                    <div id="rxDetailMetric" class="metric-subtext text-secondary mt-2">Waiting for RX intervals</div>
+                  </div>
+                </div>
+              </div>
+              <div class="progress progress-dark mb-3">
+                <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%">0%</div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-dark table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Interval</th>
+                      <th>Throughput</th>
+                      <th>Transfer</th>
+                      <th>Jitter</th>
+                      <th>Loss</th>
+                      <th>Retransmits</th>
+                    </tr>
+                  </thead>
+                  <tbody id="latestIntervalBody">
+                    <tr><td colspan="6" class="text-secondary">No active test.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-12">
+            <section class="panel-card">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Real-Time Graph</h2>
+                <small class="text-secondary">Plotly.js live updates</small>
+              </div>
+              <div id="throughputChart" class="chart"></div>
+              <div id="jitterChart" class="chart mt-3"></div>
+              <div id="jitterHelp" class="form-text text-secondary mt-2">
+                Jitter is reported by `iperf3` for UDP tests. TCP runs will show jitter as not available.
+              </div>
+            </section>
+          </div>
+
+          <div class="col-12">
+            <section class="panel-card">
+              <h2 class="h5 mb-3">Final Summary</h2>
+              <div class="row g-3" id="summaryCards">
+                <div class="col-12 text-secondary">Run a test to populate the summary.</div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-12">
+            <section class="panel-card">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Server Summary</h2>
+                <small class="text-secondary">Returned by iperf3 with --get-server-output</small>
+              </div>
+              <div class="row g-3 mb-3" id="serverSummaryCards">
+                <div class="col-12 text-secondary">No server-side summary parsed yet.</div>
+              </div>
+              <div id="serverSummaryHelp" class="form-text text-secondary mb-3">
+                This section fills only if iperf3 returns receiver-side output through <code>--get-server-output</code> and the remote server supports it.
+              </div>
+              <pre id="serverOutput" class="log-output mono"></pre>
+            </section>
+          </div>
+
+          <div class="col-12">
+            <section class="panel-card">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Raw Output / JSON</h2>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="autoscrollToggle" checked>
+                  <label class="form-check-label text-secondary" for="autoscrollToggle">Auto-scroll live log</label>
+                </div>
+              </div>
+              <ul class="nav nav-tabs mb-3" id="resultTabs" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#consoleTab" type="button">Console</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#jsonTab" type="button">Raw JSON</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#parsedTab" type="button">Parsed Result</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#commandTab" type="button">Command</button></li>
+              </ul>
+              <div class="tab-content">
+                <div class="tab-pane fade show active" id="consoleTab">
+                  <pre id="consoleOutput" class="log-output mono"></pre>
+                </div>
+                <div class="tab-pane fade" id="jsonTab">
+                  <pre id="jsonOutput" class="log-output mono"></pre>
+                </div>
+                <div class="tab-pane fade" id="parsedTab">
+                  <pre id="parsedOutput" class="log-output mono"></pre>
+                </div>
+                <div class="tab-pane fade" id="commandTab">
+                  <pre id="commandOutput" class="log-output mono"></pre>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-12">
+            <section class="panel-card">
+              <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
+                <h2 class="h5 mb-0">History / Saved Results</h2>
+                <div class="d-flex gap-2">
+                  <input id="historySearch" class="form-control" placeholder="Search by server, label, or case">
+                  <button id="historyRefresh" class="btn btn-outline-light">Refresh</button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-dark align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Started</th>
+                      <th>Server</th>
+                      <th>Protocol</th>
+                      <th>Label</th>
+                      <th>Case</th>
+                      <th>Avg Mbps</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyBody">
+                    <tr><td colspan="7" class="text-secondary">No saved results yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="appToast" class="toast border-0 text-bg-dark" role="alert">
+      <div class="toast-body" id="toastBody"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

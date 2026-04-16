@@ -244,6 +244,7 @@
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#jsonTab" type="button">Raw JSON</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#parsedTab" type="button">Parsed Result</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#commandTab" type="button">Command</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#remoteModeTab" type="button">Remote Client</button></li>
               </ul>
               <div class="tab-content">
                 <div class="tab-pane fade show active" id="consoleTab">
@@ -258,6 +259,33 @@
                 <div class="tab-pane fade" id="commandTab">
                   <pre id="commandOutput" class="log-output mono"></pre>
                 </div>
+                <div class="tab-pane fade" id="remoteModeTab">
+                  <div class="mb-3">
+                    <div class="alert alert-dark py-3">
+                      <strong>Remote client mode:</strong> Use this when the client cannot run the Docker container. Copy the command below, run it on the remote machine, then paste the full iperf3 output here to visualize the graphs and summary.
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <label class="form-label mb-0">Remote client command</label>
+                      <button id="copyRemoteCommandBtn" type="button" class="btn btn-outline-light btn-sm">Copy</button>
+                    </div>
+                    <pre id="remoteCommandPreview" class="command-preview mono"></pre>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Paste iperf3 client output</label>
+                    <textarea id="remoteOutputInput" class="form-control mono" rows="8" placeholder="Paste iperf3 client output here"></textarea>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Paste server summary output (optional for UDP tests)</label>
+                    <textarea id="remoteServerOutputInput" class="form-control mono" rows="8" placeholder="Paste iperf3 server output here"></textarea>
+                    <div class="form-text text-secondary">Use this when the client output does not include full UDP server-side statistics.</div>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button id="parseRemoteOutputBtn" type="button" class="btn btn-primary">Parse remote output</button>
+                    <button id="clearRemoteOutputBtn" type="button" class="btn btn-outline-light">Clear</button>
+                  </div>
+                </div>
               </div>
             </section>
           </div>
@@ -269,6 +297,7 @@
                 <div class="d-flex gap-2">
                   <input id="historySearch" class="form-control" placeholder="Search by server, label, or case">
                   <button id="historyRefresh" class="btn btn-outline-light">Refresh</button>
+                  <button id="historyClear" class="btn btn-outline-danger">Clear History</button>
                 </div>
               </div>
               <div class="table-responsive">

@@ -132,6 +132,21 @@ class HistoryRepository:
             for row in rows
         ]
 
+    def delete_all(self) -> None:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT result_json_path, result_csv_path FROM test_results"
+            ).fetchall()
+            for row in rows:
+                for path_key in ("result_json_path", "result_csv_path"):
+                    path_value = row[path_key]
+                    if path_value:
+                        try:
+                            Path(path_value).unlink(missing_ok=True)
+                        except OSError:
+                            pass
+            connection.execute("DELETE FROM test_results")
+
     def get_result_payload(self, test_id: str) -> dict[str, Any] | None:
         with self._connect() as connection:
             row = connection.execute(

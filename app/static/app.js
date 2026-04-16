@@ -5,6 +5,8 @@ const consoleOutput = document.getElementById("consoleOutput");
 const jsonOutput = document.getElementById("jsonOutput");
 const parsedOutput = document.getElementById("parsedOutput");
 const commandOutput = document.getElementById("commandOutput");
+const remoteCommandPreview = document.getElementById("remoteCommandPreview");
+const remoteOutputInput = document.getElementById("remoteOutputInput");
 const serverOutput = document.getElementById("serverOutput");
 const stateBadge = document.getElementById("stateBadge");
 const elapsedMetric = document.getElementById("elapsedMetric");
@@ -18,6 +20,7 @@ const serverSummaryCards = document.getElementById("serverSummaryCards");
 const serverSummaryHelp = document.getElementById("serverSummaryHelp");
 const historyBody = document.getElementById("historyBody");
 const historySearch = document.getElementById("historySearch");
+const historyClear = document.getElementById("historyClear");
 const liveUdpNote = document.getElementById("liveUdpNote");
 const bidirMetricsRow = document.getElementById("bidirMetricsRow");
 const txThroughputMetric = document.getElementById("txThroughputMetric");
@@ -29,6 +32,10 @@ const toast = new bootstrap.Toast(document.getElementById("appToast"));
 const toastBody = document.getElementById("toastBody");
 const autoscrollToggle = document.getElementById("autoscrollToggle");
 const copyServerCommandBtn = document.getElementById("copyServerCommandBtn");
+const copyRemoteCommandBtn = document.getElementById("copyRemoteCommandBtn");
+const parseRemoteOutputBtn = document.getElementById("parseRemoteOutputBtn");
+const clearRemoteOutputBtn = document.getElementById("clearRemoteOutputBtn");
+const remoteServerOutputInput = document.getElementById("remoteServerOutputInput");
 
 let lastResult = null;
 let chartSeries = createEmptyChartSeries();
@@ -291,6 +298,26 @@ function buildCommandPreview(data) {
   return command.join(" ");
 }
 
+function buildRemoteClientCommandPreview(data) {
+  const command = ["iperf3", "-c", data.server || "<server>", "-p", String(data.port || 5201)];
+  if (data.protocol === "udp") command.push("-u");
+  if (data.duration) command.push("-t", String(data.duration));
+  if (data.bitrate) command.push("-b", data.bitrate);
+  if (data.parallel_streams) command.push("-P", String(data.parallel_streams));
+  if (data.reverse) command.push("-R");
+  if (data.bidirectional) command.push("--bidir");
+  if (data.get_server_output) command.push("--get-server-output");
+  if (data.omit_seconds) command.push("-O", String(data.omit_seconds));
+  if (data.report_interval) command.push("-i", String(data.report_interval));
+  if (data.bind_address) command.push("-B", data.bind_address);
+  if (data.tcp_window) command.push("-w", data.tcp_window);
+  if (data.mss) command.push("-M", String(data.mss));
+  if (data.ip_version === "4") command.push("-4");
+  if (data.ip_version === "6") command.push("-6");
+  if (data.extra_arguments) command.push(data.extra_arguments);
+  return command.join(" ");
+}
+
 function buildServerCommandPreview(data) {
   const command = ["iperf3", "-s", "-p", String(data.port || 5201)];
   if (data.ip_version === "4") command.push("-4");
@@ -309,6 +336,7 @@ async function copyToClipboard(text, successMessage) {
 
 function updateCommandPreviews(data) {
   commandPreview.textContent = buildCommandPreview(data);
+  remoteCommandPreview.textContent = buildRemoteClientCommandPreview(data);
   serverCommandPreview.textContent = buildServerCommandPreview(data);
 }
 
@@ -537,6 +565,19 @@ document.getElementById("resetBtn").addEventListener("click", () => {
 });
 
 document.getElementById("historyRefresh").addEventListener("click", () => loadHistory(historySearch.value.trim()));
+document.getElementById("historyClear").addEventListener("click", async () => {
+  if (!confirm("Clear all saved history? This cannot be undone.")) {
+    return;
+  }
+  const response = await fetch("/api/history", { method: "DELETE" });
+  const body = await response.json();
+  if (!response.ok) {
+    showToast(body.detail || "Failed to clear history");
+    return;
+  }
+  showToast(body.message || "History cleared");
+  loadHistory(historySearch.value.trim());
+});
 historySearch.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
@@ -558,6 +599,49 @@ protocolSelect.addEventListener("change", () => {
 
 copyServerCommandBtn.addEventListener("click", async () => {
   await copyToClipboard(serverCommandPreview.textContent, "Server command copied");
+});
+
+copyRemoteCommandBtn.addEventListener("click", async () => {
+  await copyToClipboard(remoteCommandPreview.textContent, "Remote client command copied");
+});
+
+parseRemoteOutputBtn.addEventListener("click", async () => {
+  const payload = collectFormData();
+  const rawClientOutput = remoteOutputInput.value.trim();
+  const rawServerOutput = remoteServerOutputInput.value.trim();
+  if (!payload.server) {
+    showToast("Server IP / hostname is required");
+    return;
+  }
+  if (!rawClientOutput && !rawServerOutput) {
+    showToast("Paste the remote client output or server output first.");
+    return;
+  }
+
+  const response = await fetch("/api/remote/parse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...payload,
+      raw_client_output: rawClientOutput || null,
+      raw_server_output: rawServerOutput || null,
+    }),
+  });
+
+  const result = await response.json();
+  if (!response.ok) {
+    showToast(result.detail || "Failed to parse remote output");
+    return;
+  }
+
+  applyResult(result);
+  showToast("Remote output parsed successfully");
+});
+
+clearRemoteOutputBtn.addEventListener("click", () => {
+  remoteOutputInput.value = "";
+  remoteServerOutputInput.value = "";
+  showToast("Remote output cleared");
 });
 
 const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";

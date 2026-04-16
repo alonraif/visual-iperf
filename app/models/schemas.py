@@ -45,6 +45,17 @@ class TestRequest(BaseModel):
         return self
 
 
+class RemoteParseRequest(TestRequest):
+    raw_client_output: str | None = None
+    raw_server_output: str | None = None
+
+    @model_validator(mode="after")
+    def validate_remote_output(self) -> "RemoteParseRequest":
+        if not (self.raw_client_output and self.raw_client_output.strip()) and not (self.raw_server_output and self.raw_server_output.strip()):
+            raise ValueError("At least one of client output or server output must be provided for remote parsing.")
+        return self
+
+
 class IntervalStat(BaseModel):
     stream_id: str = "sum"
     start: float
